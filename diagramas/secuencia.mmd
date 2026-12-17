@@ -1,0 +1,49 @@
+%% secuencia de cu03 tal como quedo en el codigo
+sequenceDiagram
+    participant N as Navegador
+    participant C as Controlador
+    participant S as ServicioCaso
+    participant R as RepositorioPDO
+    participant M as MySQL
+    N->>C: POST accion=finalizar (id, version, piezas, csrf)
+    C->>S: finalizarTrabajo(cuenta de sesión, id, version, piezas)
+    S->>R: buscar(id) + ambitos(cuenta)
+    R->>M: SELECT orden y cuenta_ambitos
+    M-->>S: orden con su sucursal
+    break rol o sucursal sin permiso
+        S-->>N: 403, sin cambios
+    end
+    S->>R: iniciar()
+    R->>M: BEGIN
+    S->>R: buscar(id, bloquear)
+    R->>M: SELECT ... FOR UPDATE
+    S->>R: presupuesto(última versión) + lineas
+    break otra versión, sin aprobación, otro técnico o piezas distintas
+        S->>R: revertir()
+        R->>M: ROLLBACK
+        S-->>N: 409, sin cambios
+    end
+    alt trabajo sin repuestos
+        Note over S: no hay líneas, se guarda solo mano de obra
+    else hay repuestos autorizados
+        loop cada pieza
+            S->>R: descontar(sucursal, pieza, cantidad)
+            R->>M: UPDATE inventario ... WHERE stock >= cantidad
+        end
+        break stock insuficiente
+            S->>R: revertir()
+            R->>M: ROLLBACK
+            S-->>N: 409, sin cambios
+        end
+    end
+    S->>R: crearParte + cambiarEstado + guardarMovimiento
+    R->>M: INSERT parte y líneas, UPDATE orden, INSERT movimiento
+    alt falla una escritura
+        S->>R: revertir()
+        R->>M: ROLLBACK
+        C-->>N: 500, operación revertida
+    else todas correctas
+        S->>R: confirmar()
+        R->>M: COMMIT
+        C-->>N: 303 → GET del detalle
+    end

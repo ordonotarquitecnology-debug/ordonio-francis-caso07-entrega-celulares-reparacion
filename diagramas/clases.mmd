@@ -1,0 +1,106 @@
+%% clases ajustadas a mi implementacion. las entidades son tablas
+classDiagram
+    class Controlador {
+        +atender()
+        +procesarPost()
+        +mostrarDetalle()
+    }
+    class Autor {
+        +entrar()
+        +salir()
+        +token()
+        +tokenValido()
+    }
+    class ServicioCaso {
+        +autorizar(cuenta, orden, rol)
+        +registrarAprobacion()
+        +crearVersion()
+        +finalizarTrabajo()
+        +entregar()
+        +resumen()
+    }
+    class RepositorioCaso {
+        <<interface>>
+        +buscar(id, bloquear)
+        +descontar()
+        +crearParte()
+        +iniciar()
+        +confirmar()
+        +revertir()
+    }
+    class RepositorioPDO
+    class Conexion {
+        +crear() PDO
+    }
+    class ReporteCaso {
+        <<abstract>>
+        +render(filas)*
+    }
+    class ReporteVista {
+        +render(filas) HTML
+    }
+    class ReporteCsv {
+        +render(filas) CSV
+    }
+    Controlador --> Autor
+    Controlador --> ServicioCaso : aplica reglas
+    Controlador --> ReporteCaso
+    ServicioCaso --> RepositorioCaso
+    Autor --> RepositorioCaso
+    RepositorioCaso <|.. RepositorioPDO
+    RepositorioPDO ..> Conexion : usa su PDO
+    ReporteCaso <|-- ReporteVista
+    ReporteCaso <|-- ReporteCsv
+
+    class sucursales { codigo }
+    class cuentas { id }
+    class cuenta_ambitos { rol }
+    class equipos { serie }
+    class ordenes {
+        tecnico_id
+        version
+        estado
+    }
+    class presupuestos {
+        version UNIQUE por orden
+        mano_obra_cent
+    }
+    class lineas_presupuesto {
+        cantidad
+        precio_cent
+    }
+    class aprobaciones {
+        presupuesto_id UNIQUE
+        importe_cent
+    }
+    class partes {
+        orden_id UNIQUE
+        total_cent
+    }
+    class lineas_parte {
+        cantidad
+        precio_cent
+    }
+    class entregas { orden_id UNIQUE }
+    class movimientos {
+        accion
+        registrado_en
+    }
+    class piezas { precio_cent }
+    class inventario { stock }
+    cuentas "1" -- "1..*" cuenta_ambitos
+    sucursales "1" -- "0..*" cuenta_ambitos
+    sucursales "1" -- "0..*" ordenes
+    equipos "1" -- "0..*" ordenes
+    cuentas "1" -- "0..*" ordenes : técnico
+    ordenes "1" -- "1..*" presupuestos
+    presupuestos "1" -- "0..*" lineas_presupuesto
+    presupuestos "1" -- "0..1" aprobaciones
+    ordenes "1" -- "0..1" partes
+    partes "1" -- "0..*" lineas_parte
+    ordenes "1" -- "0..1" entregas
+    ordenes "1" -- "0..*" movimientos
+    piezas "1" -- "0..*" inventario
+    sucursales "1" -- "0..*" inventario
+    piezas "1" -- "0..*" lineas_presupuesto
+    piezas "1" -- "0..*" lineas_parte
